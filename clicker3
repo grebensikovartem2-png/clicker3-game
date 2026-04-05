@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Кликер - Магазин скинов</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50, #1a2632);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        /* Стили для разных фонов (будут меняться при покупке скина фона) */
+        body.bg-default { background: linear-gradient(135deg, #2c3e50, #1a2632); }
+        body.bg-sunset { background: linear-gradient(135deg, #ff7e5f, #feb47b); }
+        body.bg-night { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); }
+        body.bg-forest { background: linear-gradient(135deg, #11998e, #38ef7d); }
+
+        .game-container {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(8px);
+            border-radius: 60px;
+            padding: 30px 20px 40px;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            color: #ffd966;
+            text-shadow: 0 4px 0 #b45f1b;
+            font-size: 2.5rem;
+            margin-top: 0;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .score-box {
+            background: #1e2a36;
+            border-radius: 50px;
+            padding: 15px 25px;
+            margin: 20px auto;
+            display: inline-block;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5), 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+        .score-label {
+            color: #bdc3c7;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            color: #f1c40f;
+            font-size: 4rem;
+            font-weight: bold;
+            line-height: 1;
+            text-shadow: 0 2px 0 #7d3c00;
+        }
+
+        .click-area {
+            margin: 30px 0;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .click-area:active {
+            transform: scale(0.95);
+        }
+
+        .cookie {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.3);
+            font-size: 5rem;
+            transition: all 0.05s linear;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Скины печеньки */
+        .cookie.skin-cookie {
+            background: radial-gradient(circle at 35% 35%, #e6b87e, #c28a4a);
+            box-shadow: inset 0 -8px 0 #9b5e2c, 0 20px 30px rgba(0,0,0,0.3);
+        }
+        .cookie.skin-cake {
+            background: radial-gradient(circle at 30% 30%, #f8c9d4, #e8a0b4);
+            box-shadow: inset 0 -8px 0 #c97b8f, 0 20px 30px rgba(0,0,0,0.3);
+            font-size: 4.5rem;
+        }
+        .cookie.skin-pizza {
+            background: radial-gradient(circle at 40% 40%, #f5c98e, #e0a96b);
+            box-shadow: inset 0 -8px 0 #b85c1a, 0 20px 30px rgba(0,0,0,0.3);
+        }
+        .cookie.skin-diamond {
+            background: radial-gradient(circle at 35% 35%, #a0e0ff, #4aa3df);
+            box-shadow: inset 0 -8px 0 #1f6392, 0 20px 30px rgba(0,0,0,0.3);
+        }
+        .cookie.skin-star {
+            background: radial-gradient(circle at 35% 35%, #ffe770, #ffc800);
+            box-shadow: inset 0 -8px 0 #b8860b, 0 20px 30px rgba(0,0,0,0.3);
+        }
+
+        .cookie:active {
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transform: translateY(5px);
+        }
+
+        .float-number {
+            position: fixed;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffd966;
+            text-shadow: 0 2px 0 #b45f1b;
+            pointer-events: none;
+            z-index: 1000;
+            animation: floatUp 0.6s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0px) scale(0.8);
+            }
+            70% {
+                opacity: 0.8;
+                transform: translateY(-80px) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-120px) scale(1.5);
+            }
+        }
+
+        button {
+            background: #f39c12;
+            border: none;
+            color: #2c3e50;
+            font-weight: bold;
+            font-size: 1.2rem;
+            padding: 12px 28px;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.2s;
+            box-shadow: 0 5px 0 #b45f1b;
+            font-family: inherit;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b45f1b;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        .upgrade-panel, .shop-panel {
+            background: rgba(0,0,0,0.5);
+            border-radius: 40px;
+            padding: 15px;
+            margin-top: 25px;
+        }
+
+        .shop-panel {
+            margin-top: 15px;
+        }
+
+        .shop-title {
+            color: #ffd966;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        .upgrade, .skin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #34495e;
+            margin: 8px 0;
+            padding: 8px 15px;
+            border-radius: 50px;
+            color: white;
+        }
+
+        .skin-preview {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .skin-preview.cookie { background: radial-gradient(circle at 35% 35%, #e6b87e, #c28a4a); }
+        .skin-preview.cake { background: radial-gradient(circle at 30% 30%, #f8c9d4, #e8a0b4); font-size: 1.5rem; line-height: 40px; text-align: center; }
+        .skin-preview.pizza { background: radial-gradient(circle at 40% 40%, #f5c98e, #e0a96b); }
+        .skin-preview.diamond { background: radial-gradient(circle at 35% 35%, #a0e0ff, #4aa3df); }
+        .skin-preview.star { background: radial-gradient(circle at 35% 35%, #ffe770, #ffc800); }
+
+        .skin-info {
+            flex: 1;
+            text-align: left;
+        }
+
+        .skin-name {
+            font-weight: bold;
+        }
+
+        .skin-cost {
+            font-size: 0.7rem;
+            color: #f1c40f;
+        }
+
+        .skin-item button {
+            margin: 0;
+            padding: 5px 15px;
+            font-size: 0.9rem;
+        }
+
+        .skin-item button.owned {
+            background: #27ae60;
+            box-shadow: 0 3px 0 #1e8449;
+        }
+
+        .skin-item button.active {
+            background: #2980b9;
+            box-shadow: 0 3px 0 #1f618d;
+        }
+
+        .per-second {
+            font-size: 0.9rem;
+            margin-top: 15px;
+            background: #00000066;
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 50px;
+            color: #a5d6ff;
+        }
+
+        .settings-panel {
+            background: rgba(0,0,0,0.6);
+            border-radius: 40px;
+            padding: 10px 20px;
+            margin: 15px 0 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .settings-btn {
+            background: #34495e;
+            box-shadow: 0 3px 0 #1a2632;
+            padding: 8px 20px;
+            margin: 0;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .save-status {
+            font-size: 0.7rem;
+            margin-top: 10px;
+            color: #7f8c8d;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            margin-top: 20px;
+            color: #95a5a6;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 1rem;
+            margin: 0;
+            background: #2c3e50;
+        }
+
+        .tab-btn.active {
+            background: #f39c12;
+            color: #2c3e50;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-default">
+<div class="game-container">
+    <h1>🍪 КЛИКЕР 🍪</h1>
+
+    <div class="settings-panel">
+        <button id="musicToggleBtn" class="settings-btn">🔊 Музыка: Выкл</button>
+    </div>
+
+    <div class="score-box">
+        <div class="score-label">ТВОИ ПЕЧЕНЬКИ</div>
+        <div class="score-value" id="scoreDisplay">0</div>
+    </div>
+
+    <div class="click-area" id="clickArea">
+        <div class="cookie skin-cookie" id="cookieElement">🍪</div>
+    </div>
+
+    <div class="per-second">
+        🕒 Печенек в секунду: <span id="cps">0</span>
+    </div>
+
+    <!-- Вкладки -->
+    <div class="tab-buttons">
+        <button id="tabUpgradesBtn" class="tab-btn active">📈 Улучшения</button>
+        <button id="tabShopBtn" class="tab-btn">🎨 Магазин скинов</button>
+    </div>
+
+    <!-- Вкладка Улучшения -->
+    <div id="upgradesTab" class="tab-content active">
+        <div class="upgrade-panel">
+            <div class="upgrade" id="upgradeAuto">
+                <div class="upgrade-info">
+                    <div class="upgrade-name">🤖 Автокликер (1 печ/сек)</div>
+                    <div class="upgrade-cost">💰 Стоимость: <span id="autoCost">50</span></div>
+                </div>
+                <button id="buyAutoBtn">Купить</button>
+            </div>
+            <div class="upgrade" id="upgradeClick">
+                <div class="upgrade-info">
+                    <div class="upgrade-name">💪 Сила клика (+1 печенька за клик)</div>
+                    <div class="upgrade-cost">💰 Стоимость: <span id="clickPowerCost">100</span></div>
+                </div>
+                <button id="buyClickPowerBtn">Купить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Вкладка Магазин скинов -->
+    <div id="shopTab" class="tab-content">
+        <div class="shop-panel">
+            <div class="shop-title">🍪 Скины на печеньку</div>
+            <div id="cookieSkinsList"></div>
+            <div class="shop-title" style="margin-top: 15px;">🌈 Скины на фон</div>
+            <div id="bgSkinsList"></div>
+        </div>
+    </div>
+
+    <button id="resetBtn">🔄 СБРОС ИГРЫ</button>
+    <div class="save-status" id="saveStatus">💾 Прогресс автоматически сохраняется</div>
+    <footer>🍪 Тыкай на печеньку! Покупай скины в магазине 🎨</footer>
+</div>
+
+<script>
+    // ========== ДАННЫЕ О СКИНАХ ==========
+    const cookieSkins = {
+        'cookie': { name: '🍪 Печенька', emoji: '🍪', cost: 0, owned: true, class: 'skin-cookie' },
+        'cake': { name: '🎂 Тортик', emoji: '🎂', cost: 500, owned: false, class: 'skin-cake' },
+        'pizza': { name: '🍕 Пицца', emoji: '🍕', cost: 1000, owned: false, class: 'skin-pizza' },
+        'diamond': { name: '💎 Алмаз', emoji: '💎', cost: 5000, owned: false, class: 'skin-diamond' },
+        'star': { name: '⭐ Звезда', emoji: '⭐', cost: 10000, owned: false, class: 'skin-star' }
+    };
+
+    const bgSkins = {
+        'default': { name: '🌙 Обычный', cost: 0, owned: true, class: 'bg-default' },
+        'sunset': { name: '🌅 Закат', cost: 2000, owned: false, class: 'bg-sunset' },
+        'night': { name: '🌌 Ночь', cost: 4000, owned: false, class: 'bg-night' },
+        'forest': { name: '🌿 Лес', cost: 6000, owned: false, class: 'bg-forest' }
+    };
+
+    let currentCookieSkin = 'cookie';
+    let currentBgSkin = 'default';
+
+    // ========== ОСНОВНАЯ ИГРА ==========
+    let cookies = 0;
+    let cookiesPerSecond = 0;
+    let clickPower = 1;
+    let autoClickerCost = 50;
+    let clickPowerCost = 100;
+
+    // DOM элементы
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const cpsSpan = document.getElementById('cps');
+    const autoCostSpan = document.getElementById('autoCost');
+    const clickPowerCostSpan = document.getElementById('clickPowerCost');
+    const saveStatusDiv = document.getElementById('saveStatus');
+    const cookieElement = document.getElementById('cookieElement');
+    const bodyElement = document.body;
+
+    // ========== ФУНКЦИИ СКИНОВ ==========
+    function applyCookieSkin() {
+        // Удаляем все классы скинов
+        cookieElement.classList.remove('skin-cookie', 'skin-cake', 'skin-pizza', 'skin-diamond', 'skin-star');
+        // Добавляем новый
+        const skin = cookieSkins[currentCookieSkin];
+        if (skin) {
+            cookieElement.classList.add(skin.class);
+            cookieElement.innerText = skin.emoji;
+        }
+    }
+
+    function applyBgSkin() {
+        bodyElement.classList.remove('bg-default', 'bg-sunset', 'bg-night', 'bg-forest');
+        const skin = bgSkins[currentBgSkin];
+        if (skin) {
+            bodyElement.classList.add(skin.class);
+        }
+    }
+
+    function purchaseCookieSkin(skinId) {
+        const skin = cookieSkins[skinId];
+        if (!skin || skin.owned) return false;
+        if (cookies >= skin.cost) {
+            cookies -= skin.cost;
+            skin.owned = true;
+            updateUI();
+            saveGame();
+            renderShop();
+            showTemporaryMessage(`🎉 Куплен скин: ${skin.name}!`);
+            return true;
+        } else {
+            showTemporaryMessage(`Не хватает печенек! Нужно ${skin.cost} 🍪`);
+            return false;
+        }
+    }
+
+    function purchaseBgSkin(skinId) {
+        const skin = bgSkins[skinId];
+        if (!skin || skin.owned) return false;
+        if (cookies >= skin.cost) {
+            cookies -= skin.cost;
+            skin.owned = true;
+            updateUI();
+            saveGame();
+            renderShop();
+            showTemporaryMessage(`🎉 Куплен фон: ${skin.name}!`);
+            return true;
+        } else {
+            showTemporaryMessage(`Не хватает печенек! Нужно ${skin.cost} 🍪`);
+            return false;
+        }
+    }
+
+    function setCookieSkin(skinId) {
+        if (cookieSkins[skinId] && cookieSkins[skinId].owned) {
+            currentCookieSkin = skinId;
+            applyCookieSkin();
+            saveGame();
+            renderShop();
+            showTemporaryMessage(`✨ Скин печеньки изменён на ${cookieSkins[skinId].name}`);
+        }
+    }
+
+    function setBgSkin(skinId) {
+        if (bgSkins[skinId] && bgSkins[skinId].owned) {
+            currentBgSkin = skinId;
+            applyBgSkin();
+            saveGame();
+            renderShop();
+            showTemporaryMessage(`✨ Фон изменён на ${bgSkins[skinId].name}`);
+        }
+    }
+
+    function renderShop() {
+        // Рендер скинов печеньки
+        const cookieSkinsList = document.getElementById('cookieSkinsList');
+        cookieSkinsList.innerHTML = '';
+        for (const [id, skin] of Object.entries(cookieSkins)) {
+            const div = document.createElement('div');
+            div.className = 'skin-item';
+            const isOwned = skin.owned;
+            const isActive = (currentCookieSkin === id);
+            
+            div.innerHTML = `
+                <div style="display: flex; align-items: center;">
+                    <div class="skin-preview ${skin.class}" style="font-size: 1.5rem; line-height: 40px; text-align: center;">${skin.emoji}</div>
+                    <div class="skin-info">
+                        <div class="skin-name">${skin.name}</div>
+                        <div class="skin-cost">${isOwned ? '✅ Куплен' : '💰 ' + skin.cost + ' печенек'}</div>
+                    </div>
+                </div>
+            `;
+            
+            const btn = document.createElement('button');
+            if (!isOwned) {
+                btn.innerText = 'Купить';
+                btn.onclick = () => purchaseCookieSkin(id);
+            } else if (isActive) {
+                btn.innerText = 'Используется';
+                btn.classList.add('active');
+                btn.disabled = true;
+            } else {
+                btn.innerText = 'Надеть';
+                btn.classList.add('owned');
+                btn.onclick = () => setCookieSkin(id);
+            }
+            div.appendChild(btn);
+            cookieSkinsList.appendChild(div);
+        }
+
+        // Рендер скинов фона
+        const bgSkinsList = document.getElementById('bgSkinsList');
+        bgSkinsList.innerHTML = '';
+        for (const [id, skin] of Object.entries(bgSkins)) {
+            const div = document.createElement('div');
+            div.className = 'skin-item';
+            const isOwned = skin.owned;
+            const isActive = (currentBgSkin === id);
+            
+            div.innerHTML = `
+                <div style="display: flex; align-items: center;">
+                    <div class="skin-info">
+                        <div class="skin-name">${skin.name}</div>
+                        <div class="skin-cost">${isOwned ? '✅ Куплен' : '💰 ' + skin.cost + ' печенек'}</div>
+                    </div>
+                </div>
+            `;
+            
+            const btn = document.createElement('button');
+            if (!isOwned) {
+                btn.innerText = 'Купить';
+                btn.onclick = () => purchaseBgSkin(id);
+            } else if (isActive) {
+                btn.innerText = 'Используется';
+                btn.classList.add('active');
+                btn.disabled = true;
+            } else {
+                btn.innerText = 'Надеть';
+                btn.classList.add('owned');
+                btn.onclick = () => setBgSkin(id);
+            }
+            div.appendChild(btn);
+            bgSkinsList.appendChild(div);
+        }
+    }
+
+    // ========== СОХРАНЕНИЕ ==========
+    function saveGame() {
+        // Сохраняем данные скинов
+        const cookieSkinsData = {};
+        for (const [id, skin] of Object.entries(cookieSkins)) {
+            cookieSkinsData[id] = skin.owned;
+        }
+        const bgSkinsData = {};
+        for (const [id, skin] of Object.entries(bgSkins)) {
+            bgSkinsData[id] = skin.owned;
+        }
+        
+        const saveData = {
+            cookies: cookies,
+            cookiesPerSecond: cookiesPerSecond,
+            clickPower: clickPower,
+            autoClickerCost: autoClickerCost,
+            clickPowerCost: clickPowerCost,
+            currentCookieSkin: currentCookieSkin,
+            currentBgSkin: currentBgSkin,
+            cookieSkins: cookieSkinsData,
+            bgSkins: bgSkinsData
+        };
+        localStorage.setItem('clickerSave', JSON.stringify(saveData));
+        
+        saveStatusDiv.style.color = '#2ecc71';
+        saveStatusDiv.innerText = '💾 Сохранено! ' + new Date().toLocaleTimeString();
+        setTimeout(() => {
+            saveStatusDiv.style.color = '#7f8c8d';
+            saveStatusDiv.innerText = '💾 Прогресс автоматически сохраняется';
+        }, 2000);
+    }
+
+    function loadGame() {
+        const savedData = localStorage.getItem('clickerSave');
+        if (savedData) {
+            try {
+                const data = JSON.parse(savedData);
+                cookies = data.cookies || 0;
+                cookiesPerSecond = data.cookiesPerSecond || 0;
+                clickPower = data.clickPower || 1;
+                autoClickerCost = data.autoClickerCost || 50;
+                clickPowerCost = data.clickPowerCost || 100;
+                currentCookieSkin = data.currentCookieSkin || 'cookie';
+                currentBgSkin = data.currentBgSkin || 'default';
+                
+                // Загружаем купленные скины печеньки
+                if (data.cookieSkins) {
+                    for (const [id, owned] of Object.entries(data.cookieSkins)) {
+                        if (cookieSkins[id]) cookieSkins[id].owned = owned;
+                    }
+                }
+                // Загружаем купленные скины фона
+                if (data.bgSkins) {
+                    for (const [id, owned] of Object.entries(data.bgSkins)) {
+                        if (bgSkins[id]) bgSkins[id].owned = owned;
+                    }
+                }
+            } catch(e) { console.error('Ошибка загрузки:', e); }
+        }
+        // Применяем загруженные скины
+        applyCookieSkin();
+        applyBgSkin();
+        updateUI();
+        renderShop();
+    }
+
+    function updateUI() {
+        scoreDisplay.innerText = Math.floor(cookies);
+        cpsSpan.innerText = cookiesPerSecond;
+        autoCostSpan.innerText = autoClickerCost;
+        clickPowerCostSpan.innerText = clickPowerCost;
+        
+        const buyAutoBtn = document.getElementById('buyAutoBtn');
+        const buyClickPowerBtn = document.getElementById('buyClickPowerBtn');
+        if (buyAutoBtn) buyAutoBtn.disabled = (cookies < autoClickerCost);
+        if (buyClickPowerBtn) buyClickPowerBtn.disabled = (cookies < clickPowerCost);
+    }
+
+    function addCookies(amount, event) {
+        if (amount <= 0) return;
+        cookies += amount;
+        updateUI();
+        
+        if (event && (event.clientX || event.touches)) {
+            let clientX, clientY;
+            if (event.touches) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+            showFloatingNumber(`+${Math.floor(amount)}`, clientX, clientY);
+        } else {
+            const cookieRect = cookieElement.getBoundingClientRect();
+            const centerX = cookieRect.left + cookieRect.width / 2;
+            const centerY = cookieRect.top + cookieRect.height / 2;
+            showFloatingNumber(`+${Math.floor(amount)}`, centerX, centerY);
+        }
+        saveGame();
+    }
+
+    function showFloatingNumber(text, x, y) {
+        const div = document.createElement('div');
+        div.className = 'float-number';
+        div.innerText = text;
+        div.style.left = `${x - 25}px`;
+        div.style.top = `${y - 30}px`;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 600);
+    }
+
+    function onCookieClick(event) {
+        addCookies(clickPower, event);
+        cookieElement.style.transform = 'scale(0.95)';
+        setTimeout(() => { cookieElement.style.transform = ''; }, 100);
+        if (event) event.stopPropagation();
+    }
+
+    function buyAutoClicker() {
+        if (cookies >= autoClickerCost) {
+            cookies -= autoClickerCost;
+            cookiesPerSecond += 1;
+            autoClickerCost = Math.floor(autoClickerCost * 1.5);
+            updateUI();
+            saveGame();
+        } else {
+            showTemporaryMessage("Не хватает печенек! 🍪");
+        }
+    }
+
+    function buyClickPower() {
+        if (cookies >= clickPowerCost) {
+            cookies -= clickPowerCost;
+            clickPower += 1;
+            clickPowerCost = Math.floor(clickPowerCost * 1.6);
+            updateUI();
+            saveGame();
+        } else {
+            showTemporaryMessage("Не хватает печенек! 🍪");
+        }
+    }
+
+    function showTemporaryMessage(msg) {
+        const msgDiv = document.createElement('div');
+        msgDiv.innerText = msg;
+        msgDiv.style.position = 'fixed';
+        msgDiv.style.bottom = '30%';
+        msgDiv.style.left = '50%';
+        msgDiv.style.transform = 'translateX(-50%)';
+        msgDiv.style.backgroundColor = '#e74c3c';
+        msgDiv.style.color = 'white';
+        msgDiv.style.padding = '10px 20px';
+        msgDiv.style.borderRadius = '40px';
+        msgDiv.style.fontWeight = 'bold';
+        msgDiv.style.zIndex = '2000';
+        msgDiv.style.fontSize = '1.2rem';
+        document.body.appendChild(msgDiv);
+        setTimeout(() => msgDiv.remove(), 1200);
+    }
+
+    function resetGame() {
+        if (confirm('Точно сбросить весь прогресс? Скины и всё остальное исчезнет!')) {
+            // Сбрасываем только игровые значения, скины оставляем
+            cookies = 0;
+            cookiesPerSecond = 0;
+            clickPower = 1;
+            autoClickerCost = 50;
+            clickPowerCost = 100;
+            updateUI();
+            saveGame();
+            showTemporaryMessage("Игра сброшена! Печеньки обнулены, скины остались 🍪");
+        }
+    }
+
+    // ========== ВКЛАДКИ ==========
+    function switchTab(tabName) {
+        const upgradesTab = document.getElementById('upgradesTab');
+        const shopTab = document.getElementById('shopTab');
+        const upgradesBtn = document.getElementById('tabUpgradesBtn');
+        const shopBtn = document.getElementById('tabShopBtn');
+        
+        if (tabName === 'upgrades') {
+            upgradesTab.classList.add('active');
+            shopTab.classList.remove('active');
+            upgradesBtn.classList.add('active');
+            shopBtn.classList.remove('active');
+        } else {
+            upgradesTab.classList.remove('active');
+            shopTab.classList.add('active');
+            upgradesBtn.classList.remove('active');
+            shopBtn.classList.add('active');
+        }
+    }
+
+    // ========== МУЗЫКА (заглушка) ==========
+    let isMusicOn = false;
+    function toggleMusic() {
+        isMusicOn = !isMusicOn;
+        const musicBtn = document.getElementById('musicToggleBtn');
+        if (isMusicOn) {
+            musicBtn.innerHTML = '🔊 Музыка: Вкл';
+        } else {
+            musicBtn.innerHTML = '🔇 Музыка: Выкл';
+        }
+    }
+
+    // ========== ИГРОВОЙ ЦИКЛ ==========
+    let lastTimestamp = 0;
+    function gameLoop(now) {
+        if (lastTimestamp === 0 || now - lastTimestamp >= 1000) {
+            if (cookiesPerSecond > 0) {
+                addCookies(cookiesPerSecond, null);
+            }
+            lastTimestamp = now;
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ========== НАЗНАЧАЕМ ОБРАБОТЧИКИ ==========
+    document.getElementById('clickArea').addEventListener('click', onCookieClick);
+    document.getElementById('clickArea').addEventListener('touchstart', (e) => { e.preventDefault(); onCookieClick(e); });
+    document.getElementById('buyAutoBtn').addEventListener('click', buyAutoClicker);
+    document.getElementById('buyClickPowerBtn').addEventListener('click', buyClickPower);
+    document.getElementById('resetBtn').addEventListener('click', resetGame);
+    document.getElementById('musicToggleBtn').addEventListener('click', toggleMusic);
+    document.getElementById('tabUpgradesBtn').addEventListener('click', () => switchTab('upgrades'));
+    document.getElementById('tabShopBtn').addEventListener('click', () => switchTab('shop'));
+
+    // ЗАГРУЖАЕМ ИГРУ
+    loadGame();
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
